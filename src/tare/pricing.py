@@ -6,9 +6,9 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
-from shed.ingest import as_datetime, nested, price_from_struct
-from shed.models import PriceRow
-from shed.money import D
+from tare.ingest import as_datetime, nested, price_from_struct
+from tare.models import PriceRow
+from tare.money import D
 
 
 def parse_price_rows(rows: list[dict[str, Any]]) -> list[PriceRow]:

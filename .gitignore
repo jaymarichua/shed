@@ -11,7 +11,7 @@ venv/
 .pytest_cache/
 .coverage
 htmlcov/
-shed-out/
-shed-demo/
+tare-out/
+tare-demo/
 *.duckdb
 .python-version

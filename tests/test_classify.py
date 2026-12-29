@@ -1,8 +1,8 @@
 from decimal import Decimal
 
-from shed.assumptions import Assumptions
-from shed.classify import classify_workload
-from shed.models import Workload
+from tare.assumptions import Assumptions
+from tare.classify import classify_workload
+from tare.models import Workload
 
 
 def _job(**overrides: object) -> Workload:

@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from decimal import Decimal
 
-from shed.assumptions import Assumptions
-from shed.models import Classification, Route, Workload
-from shed.sqltext import (
+from tare.assumptions import Assumptions
+from tare.models import Classification, Route, Workload
+from tare.sqltext import (
     has_lakehouse_read,
     has_non_lakehouse_source,
     has_udf_or_ml,

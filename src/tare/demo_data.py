@@ -9,7 +9,7 @@ from typing import Any
 
 import duckdb
 
-from shed.tables import (
+from tare.tables import (
     IDENTITY_METADATA_FIELDS,
     TABLE_COLUMNS,
     TABLE_DDL,

@@ -5,9 +5,9 @@ import sys
 from decimal import Decimal
 from pathlib import Path
 
-from shed.cli import main
-from shed.demo_data import generate_demo_exports
-from shed.names import (
+from tare.cli import main
+from tare.demo_data import generate_demo_exports
+from tare.names import (
     CANDIDATES_FILENAME,
     CLI_NAME,
     PACKAGE_NAME,
@@ -16,8 +16,8 @@ from shed.names import (
     SCHEMA_VERSION,
     SUMMARY_FILENAME,
 )
-from shed.scan import scan_exports
-from shed.schema import candidates_document
+from tare.scan import scan_exports
+from tare.schema import candidates_document
 
 
 def _cli_cmd() -> list[str]:

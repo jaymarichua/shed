@@ -1,8 +1,8 @@
 from datetime import UTC, datetime
 from decimal import Decimal
 
-from shed.models import PriceRow
-from shed.pricing import lookup_price, parse_price_rows, usage_cost
+from tare.models import PriceRow
+from tare.pricing import lookup_price, parse_price_rows, usage_cost
 
 
 def _prices() -> list[PriceRow]:

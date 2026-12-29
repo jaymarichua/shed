@@ -1,10 +1,10 @@
 from pathlib import Path
 
-from shed.cli import main
-from shed.demo_data import generate_demo_exports
-from shed.names import PRIVACY_GUARANTEE, REPORT_HTML, REPORT_MARKDOWN
-from shed.report import render_html, render_markdown, top_waste_jobs
-from shed.scan import scan_exports
+from tare.cli import main
+from tare.demo_data import generate_demo_exports
+from tare.names import PRIVACY_GUARANTEE, REPORT_HTML, REPORT_MARKDOWN
+from tare.report import render_html, render_markdown, top_waste_jobs
+from tare.scan import scan_exports
 
 
 def test_html_and_markdown_executive_report(tmp_path: Path) -> None:

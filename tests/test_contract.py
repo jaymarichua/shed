@@ -6,10 +6,10 @@ import jsonschema
 import pytest
 from jsonschema import Draft202012Validator
 
-from shed.demo_data import generate_demo_exports
-from shed.names import CANDIDATES_FILENAME, SCHEMA_FILENAME, SCHEMA_VERSION
-from shed.scan import scan_exports
-from shed.schema import CANDIDATES_SCHEMA, candidates_document, schema_json
+from tare.demo_data import generate_demo_exports
+from tare.names import CANDIDATES_FILENAME, SCHEMA_FILENAME, SCHEMA_VERSION
+from tare.scan import scan_exports
+from tare.schema import CANDIDATES_SCHEMA, candidates_document, schema_json
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -24,7 +24,7 @@ def test_schema_files_match_code() -> None:
     expected = json.loads(schema_json())
     repo = json.loads((ROOT / "schema" / SCHEMA_FILENAME).read_text(encoding="utf-8"))
     packaged = json.loads(
-        (ROOT / "src" / "shed" / "schema" / SCHEMA_FILENAME).read_text(encoding="utf-8")
+        (ROOT / "src" / "tare" / "schema" / SCHEMA_FILENAME).read_text(encoding="utf-8")
     )
     assert repo == expected
     assert packaged == expected
@@ -72,7 +72,7 @@ def test_contract_rejects_unknown_and_missing_fields(tmp_path: Path) -> None:
 
 
 def test_written_candidates_file_validates(tmp_path: Path) -> None:
-    from shed.cli import main
+    from tare.cli import main
 
     fixtures = tmp_path / "fixtures"
     generate_demo_exports(fixtures)

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from shed.models import ComputeType
+from tare.models import ComputeType
 
 
 def classify_compute(

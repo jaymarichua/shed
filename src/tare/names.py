@@ -4,10 +4,10 @@ The packaging entry point in pyproject.toml must be updated in the same
 change: `[project] name`, `[project.scripts]`, and the GitHub schema URL.
 """
 
-PRODUCT_NAME = "shed"
-CLI_NAME = "shed"
-PACKAGE_NAME = "shed"
-OUTPUT_PREFIX = "shed"
+PRODUCT_NAME = "tare"
+CLI_NAME = "tare"
+PACKAGE_NAME = "tare"
+OUTPUT_PREFIX = "tare"
 SCHEMA_VERSION = f"{OUTPUT_PREFIX}.candidates.v1"
 SCHEMA_FILENAME = f"{SCHEMA_VERSION}.json"
 SCHEMA_ID = f"https://github.com/jaymarichua/{PACKAGE_NAME}/schema/{SCHEMA_FILENAME}"

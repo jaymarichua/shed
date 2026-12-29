@@ -11,8 +11,8 @@ from typing import Any
 
 import duckdb
 
-from shed.money import D
-from shed.tables import REQUIRED_COLUMNS
+from tare.money import D
+from tare.tables import REQUIRED_COLUMNS
 
 TABLE_ALIASES: dict[str, tuple[str, ...]] = {
     "usage": (

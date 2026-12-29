@@ -1,6 +1,6 @@
-# shed
+# tare
 
-shed reads Databricks billing and job exports and estimates how much of the
+tare reads Databricks billing and job exports and estimates how much of the
 annualised bill is addressable waste. It routes each workload to DuckDB,
 ClickHouse, or keep on Spark, and writes a one-page executive savings report.
 
@@ -23,7 +23,7 @@ or
 uv pip install .
 ```
 
-The `shed` command is then on `PATH`.
+The `tare` command is then on `PATH`.
 
 ## What it does
 
@@ -46,24 +46,24 @@ The `shed` command is then on `PATH`.
      queries.
    - **Keep on Spark**: large distributed shuffles, streaming, Python UDFs,
      and other Spark-only work.
-6. Writes a terminal summary, `shed-summary.json`, `shed-candidates.json`,
-   and a one-page executive report as `shed-report.md` and `shed-report.html`.
+6. Writes a terminal summary, `tare-summary.json`, `tare-candidates.json`,
+   and a one-page executive report as `tare-report.md` and `tare-report.html`.
 
-`shed demo`, `shed scan` and `shed report` all write the Markdown and HTML
+`tare demo`, `tare scan` and `tare report` all write the Markdown and HTML
 executive report. Pass `--html` to write that HTML file, or `--html PATH` to
 choose the path. A CTO or Head of Data can read annual list-price spend,
 addressable waste, the routing split, the conservative / likely / high savings
 range, and the top 10 highest-waste jobs from those files.
 
-`shed-candidates.json` is the input contract for a rewrite engine. It follows
-schema `shed.candidates.v1`. Print the schema with `shed schema`. The schema
-file is `schema/shed.candidates.v1.json`.
+`tare-candidates.json` is the input contract for a rewrite engine. It follows
+schema `tare.candidates.v1`. Print the schema with `tare schema`. The schema
+file is `schema/tare.candidates.v1.json`.
 
 ## Example
 
 ```
-shed demo --html
-shed report --html
+tare demo --html
+tare report --html
 ```
 
 This runs the scanner on the synthetic fixtures shipped with the package.
@@ -73,7 +73,7 @@ They are not taken from a real account.
 On the shipped fixtures, with the default assumptions, the summary is:
 
 ```
-shed executive savings report
+tare executive savings report
 observation: 2026-01-01 to 2026-03-31 (90 days)
 annual Databricks spend: $31,334.03
 addressable waste: $9,196.78 (29.4%)
@@ -87,8 +87,8 @@ privacy: Reads system tables only; zero business data leaves your VPC.
 Scan your own exports:
 
 ```
-shed scan --exports ./exports --out ./shed-out --html
-shed report --exports ./exports --out ./shed-out --html
+tare scan --exports ./exports --out ./tare-out --html
+tare report --exports ./exports --out ./tare-out --html
 ```
 
 Live, read-only:
@@ -97,13 +97,13 @@ Live, read-only:
 export DATABRICKS_HOST=https://<workspace>
 export DATABRICKS_TOKEN=...
 export DATABRICKS_WAREHOUSE_ID=...
-shed scan --live --days 365 --out ./shed-out --html
-shed report --live --days 365 --out ./shed-out --html
+tare scan --live --days 365 --out ./tare-out --html
+tare report --live --days 365 --out ./tare-out --html
 ```
 
 ## How it estimates
 
-**List price.** For each usage row, shed looks up the `list_prices` record
+**List price.** For each usage row, tare looks up the `list_prices` record
 whose `sku_name` and `cloud` match and whose `[price_start_time, price_end_time)`
 covers `usage_start_time`. It uses `pricing.effective_list.default` when that
 key is present, otherwise `pricing.default`. Dollars equal `usage_quantity`
@@ -169,9 +169,9 @@ movable set.
 - The scanner does not open notebooks, rewrite jobs, or run DuckDB or
   ClickHouse against production tables. A route is a shortlist, not a proof
   of parity.
-- Live mode needs a SQL warehouse that can read the system tables. shed
+- Live mode needs a SQL warehouse that can read the system tables. tare
   does not create warehouses, tables or jobs.
-- Live and export modes read system tables only. shed does not send table
+- Live and export modes read system tables only. tare does not send table
   contents to an external service.
 
 ## Licence

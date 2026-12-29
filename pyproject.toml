@@ -3,14 +3,14 @@ requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "shed"
+name = "tare"
 version = "0.2.0"
 description = "Estimate how much of a Databricks bill could move to DuckDB or ClickHouse."
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 requires-python = ">=3.11,<3.14"
-authors = [{ name = "shed contributors" }]
+authors = [{ name = "tare contributors" }]
 keywords = ["databricks", "duckdb", "clickhouse", "cost", "finops"]
 classifiers = [
   "Development Status :: 4 - Beta",
@@ -38,16 +38,16 @@ dev = [
 ]
 
 [project.scripts]
-shed = "shed.cli:main"
+tare = "tare.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/jaymarichua/shed"
+Homepage = "https://github.com/jaymarichua/tare"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-shed = ["py.typed", "data/demo/*", "schema/*.json"]
+tare = ["py.typed", "data/demo/*", "schema/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -57,7 +57,7 @@ addopts = "-q"
 [tool.mypy]
 python_version = "3.11"
 strict = true
-packages = ["shed"]
+packages = ["tare"]
 mypy_path = "src"
 
 [tool.ruff]

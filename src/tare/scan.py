@@ -7,15 +7,15 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from shed.aggregate import build_workloads, observation_window
-from shed.assumptions import DEFAULT_ASSUMPTIONS, Assumptions
-from shed.classify import classify_workload
-from shed.estimate import estimate_workload
-from shed.ingest import ExportBundle, load_exports
-from shed.models import ScanResult
-from shed.money import annualise, money
-from shed.pricing import parse_price_rows
-from shed.version import SCHEMA_VERSION
+from tare.aggregate import build_workloads, observation_window
+from tare.assumptions import DEFAULT_ASSUMPTIONS, Assumptions
+from tare.classify import classify_workload
+from tare.estimate import estimate_workload
+from tare.ingest import ExportBundle, load_exports
+from tare.models import ScanResult
+from tare.money import annualise, money
+from tare.pricing import parse_price_rows
+from tare.version import SCHEMA_VERSION
 
 
 def scan_bundle(

@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/jaymarichua/shed/schema/shed.candidates.v1.json",
-  "title": "shed.candidates.v1",
-  "description": "Stable candidate list emitted by shed. A rewrite engine consumes this document. Fields are additive within v1.",
+  "$id": "https://github.com/jaymarichua/tare/schema/tare.candidates.v1.json",
+  "title": "tare.candidates.v1",
+  "description": "Stable candidate list emitted by tare. A rewrite engine consumes this document. Fields are additive within v1.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -15,7 +15,7 @@
   ],
   "properties": {
     "schema": {
-      "const": "shed.candidates.v1"
+      "const": "tare.candidates.v1"
     },
     "schema_version": {
       "type": "integer",

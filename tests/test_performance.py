@@ -4,8 +4,8 @@ from pathlib import Path
 
 import duckdb
 
-from shed.demo_data import ACCOUNT, CLOUD, WORKSPACE, generate_demo_exports
-from shed.scan import scan_exports
+from tare.demo_data import ACCOUNT, CLOUD, WORKSPACE, generate_demo_exports
+from tare.scan import scan_exports
 
 
 def test_year_of_usage_rows_scans_quickly(tmp_path: Path) -> None:

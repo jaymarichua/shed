@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from decimal import Decimal
 
-from shed.assumptions import Assumptions
-from shed.models import Classification, ClassifiedWorkload, Route, Workload
-from shed.money import annualise, money
+from tare.assumptions import Assumptions
+from tare.models import Classification, ClassifiedWorkload, Route, Workload
+from tare.money import annualise, money
 
 
 def replacement_cost(annual_hours: Decimal, multiplier: Decimal, hourly: Decimal) -> Decimal:

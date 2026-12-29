@@ -10,8 +10,8 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-from shed.ingest import ExportBundle, load_exports
-from shed.names import CLI_NAME
+from tare.ingest import ExportBundle, load_exports
+from tare.names import CLI_NAME
 
 READ_ONLY_PREFIXES = ("SELECT", "WITH", "SHOW", "DESCRIBE", "DESC")
 
