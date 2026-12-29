@@ -1,0 +1,38 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+      - name: Ruff
+        run: ruff check src tests
+      - name: Mypy
+        run: mypy src/shed
+      - name: Pytest
+        run: pytest
+      - name: Demo
+        run: shed demo --out shed-demo
+      - name: Pip install
+        run: |
+          python -m venv /tmp/shed-pkg
+          /tmp/shed-pkg/bin/pip install --upgrade pip
+          /tmp/shed-pkg/bin/pip install .
+          /tmp/shed-pkg/bin/shed demo --out /tmp/shed-pkg-demo
+          /tmp/shed-pkg/bin/python -c "from pathlib import Path; from shed.names import CANDIDATES_FILENAME, REPORT_HTML, REPORT_MARKDOWN; d = Path('/tmp/shed-pkg-demo'); assert (d / REPORT_HTML).is_file(); assert (d / REPORT_MARKDOWN).is_file(); assert (d / CANDIDATES_FILENAME).is_file()"
