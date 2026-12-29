@@ -8,6 +8,7 @@ version = "0.1.0"
 description = "Estimate how much of a Databricks bill could move to DuckDB or Polars."
 readme = "README.md"
 license = "Apache-2.0"
+license-files = ["LICENSE"]
 requires-python = ">=3.11,<3.14"
 authors = [{ name = "shed contributors" }]
 keywords = ["databricks", "duckdb", "polars", "cost", "finops"]
@@ -15,7 +16,6 @@ classifiers = [
   "Development Status :: 4 - Beta",
   "Environment :: Console",
   "Intended Audience :: System Administrators",
-  "License :: OSI Approved :: Apache Software License",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",

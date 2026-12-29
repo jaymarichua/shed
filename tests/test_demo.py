@@ -1,4 +1,7 @@
 import json
+import shutil
+import subprocess
+import sys
 from decimal import Decimal
 from pathlib import Path
 
@@ -6,6 +9,43 @@ from shed.cli import main
 from shed.demo_data import generate_demo_exports
 from shed.scan import scan_exports
 from shed.schema import candidates_document
+
+
+def _shed_cmd() -> list[str]:
+    exe = shutil.which("shed")
+    if exe:
+        return [exe]
+    return [sys.executable, "-m", "shed"]
+
+
+def test_shed_demo_cli_end_to_end(tmp_path: Path) -> None:
+    """Run the installed `shed demo` command and check the report artefacts."""
+    out = tmp_path / "demo-out"
+    proc = subprocess.run(
+        [*_shed_cmd(), "demo", "--out", str(out), "--top", "5"],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    assert "annual list-price spend:" in proc.stdout
+    assert "estimated annual savings:" in proc.stdout
+    summary = json.loads((out / "shed-summary.json").read_text(encoding="utf-8"))
+    candidates = json.loads((out / "shed-candidates.json").read_text(encoding="utf-8"))
+    html = (out / "shed-report.html").read_text(encoding="utf-8")
+    markdown = (out / "shed-report.md").read_text(encoding="utf-8")
+    assert candidates["schema"] == "shed.candidates.v1"
+    assert candidates["schema_version"] == 1
+    assert (out / "shed-report.html").is_file()
+    assert (out / "shed-report.md").is_file()
+    assert "shed report" in html
+    assert "# shed report" in markdown
+    names = {row["name"]: row for row in candidates["candidates"]}
+    assert names["nightly_orders_mart"]["candidate"] is True
+    assert names["clickstream_sessionise"]["candidate"] is False
+    assert Decimal(summary["spend"]["annual_list_price_usd"]) > 0
+    assert Decimal(summary["savings_usd"]["likely"]) >= Decimal(summary["savings_usd"]["low"])
+    assert Decimal(summary["savings_usd"]["high"]) >= Decimal(summary["savings_usd"]["likely"])
 
 
 def test_demo_end_to_end(tmp_path: Path) -> None:
