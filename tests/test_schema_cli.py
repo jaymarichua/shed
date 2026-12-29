@@ -1,8 +1,8 @@
 from pathlib import Path
 
-from shed.cli import main
-from shed.names import SCHEMA_VERSION
-from shed.schema import CANDIDATES_SCHEMA
+from tare.cli import main
+from tare.names import SCHEMA_VERSION
+from tare.schema import CANDIDATES_SCHEMA
 
 
 def test_schema_command(tmp_path: Path, capsys) -> None:  # type: ignore[no-untyped-def]

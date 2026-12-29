@@ -8,9 +8,9 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from shed.models import ClassifiedWorkload, Route, ScanResult
-from shed.money import format_usd, money
-from shed.names import (
+from tare.models import ClassifiedWorkload, Route, ScanResult
+from tare.money import format_usd, money
+from tare.names import (
     CANDIDATES_FILENAME,
     PRIVACY_GUARANTEE,
     PRODUCT_NAME,
@@ -18,7 +18,7 @@ from shed.names import (
     REPORT_MARKDOWN,
     SUMMARY_FILENAME,
 )
-from shed.schema import candidate_reason, candidates_document
+from tare.schema import candidate_reason, candidates_document
 
 ROUTE_LABELS: dict[Route, str] = {
     "duckdb": "DuckDB candidates",

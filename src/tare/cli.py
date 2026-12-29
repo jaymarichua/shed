@@ -1,4 +1,4 @@
-"""Command-line interface for shed."""
+"""Command-line interface for tare."""
 
 from __future__ import annotations
 
@@ -7,15 +7,15 @@ import sys
 from decimal import Decimal
 from pathlib import Path
 
-from shed.assumptions import Assumptions
-from shed.demo_data import generate_demo_exports, packaged_demo_dir
-from shed.live import LiveError, fetch_live_exports
-from shed.models import ScanResult
-from shed.names import CLI_NAME, DEMO_OUT_DIR, SCAN_OUT_DIR
-from shed.report import render_executive_terminal, render_terminal, write_reports
-from shed.scan import scan_bundle, scan_exports
-from shed.schema import schema_json, write_schema
-from shed.version import SCHEMA_VERSION, __version__
+from tare.assumptions import Assumptions
+from tare.demo_data import generate_demo_exports, packaged_demo_dir
+from tare.live import LiveError, fetch_live_exports
+from tare.models import ScanResult
+from tare.names import CLI_NAME, DEMO_OUT_DIR, SCAN_OUT_DIR
+from tare.report import render_executive_terminal, render_terminal, write_reports
+from tare.scan import scan_bundle, scan_exports
+from tare.schema import schema_json, write_schema
+from tare.version import SCHEMA_VERSION, __version__
 
 
 def _assumptions_from_args(args: argparse.Namespace) -> Assumptions:
@@ -68,7 +68,7 @@ def _add_assumption_flags(parser: argparse.ArgumentParser) -> None:
         const="",
         default=None,
         metavar="PATH",
-        help="write the executive HTML report (optional PATH; default is <out>/shed-report.html)",
+        help="write the executive HTML report (optional PATH; default is <out>/tare-report.html)",
     )
 
 

@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from shed.money import annualise, dbus, money
+from tare.money import annualise, dbus, money
 
 
 def test_line_cost_exact() -> None:

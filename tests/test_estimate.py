@@ -1,8 +1,8 @@
 from decimal import Decimal
 
-from shed.assumptions import Assumptions
-from shed.classify import classify_workload
-from shed.estimate import estimate_workload, replacement_cost, savings_against
+from tare.assumptions import Assumptions
+from tare.classify import classify_workload
+from tare.estimate import estimate_workload, replacement_cost, savings_against
 from tests.test_classify import _bi, _job
 
 

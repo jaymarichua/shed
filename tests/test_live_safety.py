@@ -1,6 +1,6 @@
 import pytest
 
-from shed.live import LiveError, _assert_read_only
+from tare.live import LiveError, _assert_read_only
 
 
 def test_select_allowed() -> None:

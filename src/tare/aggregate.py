@@ -7,11 +7,11 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
-from shed.compute import classify_compute, dominant_compute
-from shed.ingest import as_date, as_datetime, nested
-from shed.models import ComputeType, PriceRow, Workload
-from shed.pricing import usage_cluster_id, usage_cost, usage_job_id, usage_warehouse_id
-from shed.sqltext import extract_tables
+from tare.compute import classify_compute, dominant_compute
+from tare.ingest import as_date, as_datetime, nested
+from tare.models import ComputeType, PriceRow, Workload
+from tare.pricing import usage_cluster_id, usage_cost, usage_job_id, usage_warehouse_id
+from tare.sqltext import extract_tables
 
 
 def _latest_scd(rows: list[dict[str, Any]], key_fields: tuple[str, ...]) -> dict[tuple[str, ...], dict[str, Any]]:

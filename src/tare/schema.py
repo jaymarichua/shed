@@ -7,9 +7,9 @@ from importlib import resources
 from pathlib import Path
 from typing import Any
 
-from shed.models import ClassifiedWorkload, ScanResult
-from shed.money import dbus, money
-from shed.names import PRODUCT_NAME, SCHEMA_FILENAME, SCHEMA_ID, SCHEMA_VERSION
+from tare.models import ClassifiedWorkload, ScanResult
+from tare.money import dbus, money
+from tare.names import PRODUCT_NAME, SCHEMA_FILENAME, SCHEMA_ID, SCHEMA_VERSION
 
 CANDIDATE_PROPERTIES: dict[str, Any] = {
     "job_id": {"type": ["string", "null"]},
@@ -202,7 +202,7 @@ def write_schema(path: Path) -> None:
 
 def packaged_schema_text() -> str:
     try:
-        return resources.files("shed").joinpath("schema", SCHEMA_FILENAME).read_text(
+        return resources.files("tare").joinpath("schema", SCHEMA_FILENAME).read_text(
             encoding="utf-8"
         )
     except (FileNotFoundError, ModuleNotFoundError, AttributeError):

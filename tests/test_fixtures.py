@@ -2,8 +2,8 @@ from pathlib import Path
 
 import duckdb
 
-from shed.demo_data import generate_demo_exports, packaged_demo_dir
-from shed.tables import TABLE_COLUMNS
+from tare.demo_data import generate_demo_exports, packaged_demo_dir
+from tare.tables import TABLE_COLUMNS
 
 
 def _describe(path: Path) -> list[tuple[str, str]]:
