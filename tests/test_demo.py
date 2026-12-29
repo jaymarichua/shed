@@ -7,22 +7,31 @@ from pathlib import Path
 
 from shed.cli import main
 from shed.demo_data import generate_demo_exports
+from shed.names import (
+    CANDIDATES_FILENAME,
+    CLI_NAME,
+    PACKAGE_NAME,
+    REPORT_HTML,
+    REPORT_MARKDOWN,
+    SCHEMA_VERSION,
+    SUMMARY_FILENAME,
+)
 from shed.scan import scan_exports
 from shed.schema import candidates_document
 
 
-def _shed_cmd() -> list[str]:
-    exe = shutil.which("shed")
+def _cli_cmd() -> list[str]:
+    exe = shutil.which(CLI_NAME)
     if exe:
         return [exe]
-    return [sys.executable, "-m", "shed"]
+    return [sys.executable, "-m", PACKAGE_NAME]
 
 
-def test_shed_demo_cli_end_to_end(tmp_path: Path) -> None:
-    """Run the installed `shed demo` command and check the report artefacts."""
+def test_demo_cli_end_to_end(tmp_path: Path) -> None:
+    """Run the installed demo command and check the finance report artefacts."""
     out = tmp_path / "demo-out"
     proc = subprocess.run(
-        [*_shed_cmd(), "demo", "--out", str(out), "--top", "5"],
+        [*_cli_cmd(), "demo", "--out", str(out), "--top", "10"],
         check=False,
         capture_output=True,
         text=True,
@@ -30,35 +39,43 @@ def test_shed_demo_cli_end_to_end(tmp_path: Path) -> None:
     assert proc.returncode == 0, proc.stdout + proc.stderr
     assert "annual list-price spend:" in proc.stdout
     assert "estimated annual savings:" in proc.stdout
-    summary = json.loads((out / "shed-summary.json").read_text(encoding="utf-8"))
-    candidates = json.loads((out / "shed-candidates.json").read_text(encoding="utf-8"))
-    html = (out / "shed-report.html").read_text(encoding="utf-8")
-    markdown = (out / "shed-report.md").read_text(encoding="utf-8")
-    assert candidates["schema"] == "shed.candidates.v1"
+    summary = json.loads((out / SUMMARY_FILENAME).read_text(encoding="utf-8"))
+    candidates = json.loads((out / CANDIDATES_FILENAME).read_text(encoding="utf-8"))
+    html = (out / REPORT_HTML).read_text(encoding="utf-8")
+    markdown = (out / REPORT_MARKDOWN).read_text(encoding="utf-8")
+    assert candidates["schema"] == SCHEMA_VERSION
     assert candidates["schema_version"] == 1
-    assert (out / "shed-report.html").is_file()
-    assert (out / "shed-report.md").is_file()
-    assert "shed report" in html
-    assert "# shed report" in markdown
+    assert "finance report" in html
+    assert "Annual list-price spend:" in html
+    assert "Addressable annual spend:" in html
+    assert "Estimated annual savings range:" in html
+    assert "Top 10 jobs by annual spend" in html
+    assert "# " in markdown and "finance report" in markdown
+    assert "Annual list-price spend:" in markdown
+    assert "Addressable annual spend:" in markdown
+    assert "Estimated annual savings range:" in markdown
+    assert "Top 10 jobs by annual spend" in markdown
     names = {row["name"]: row for row in candidates["candidates"]}
     assert names["nightly_orders_mart"]["candidate"] is True
     assert names["clickstream_sessionise"]["candidate"] is False
     assert Decimal(summary["spend"]["annual_list_price_usd"]) > 0
     assert Decimal(summary["savings_usd"]["likely"]) >= Decimal(summary["savings_usd"]["low"])
     assert Decimal(summary["savings_usd"]["high"]) >= Decimal(summary["savings_usd"]["likely"])
+    assert len(summary["top_jobs"]) <= 10
+    assert summary["top_jobs"][0]["name"] == "clickstream_sessionise"
 
 
 def test_demo_end_to_end(tmp_path: Path) -> None:
     fixtures = tmp_path / "fixtures"
     generate_demo_exports(fixtures)
     out = tmp_path / "out"
-    rc = main(["demo", "--fixtures", str(fixtures), "--out", str(out), "--top", "5"])
+    rc = main(["demo", "--fixtures", str(fixtures), "--out", str(out), "--top", "10"])
     assert rc == 0
-    summary = json.loads((out / "shed-summary.json").read_text(encoding="utf-8"))
-    candidates = json.loads((out / "shed-candidates.json").read_text(encoding="utf-8"))
-    assert (out / "shed-report.html").is_file()
-    assert (out / "shed-report.md").is_file()
-    assert candidates["schema"] == "shed.candidates.v1"
+    summary = json.loads((out / SUMMARY_FILENAME).read_text(encoding="utf-8"))
+    candidates = json.loads((out / CANDIDATES_FILENAME).read_text(encoding="utf-8"))
+    assert (out / REPORT_HTML).is_file()
+    assert (out / REPORT_MARKDOWN).is_file()
+    assert candidates["schema"] == SCHEMA_VERSION
     assert candidates["schema_version"] == 1
     names = {row["name"]: row for row in candidates["candidates"]}
     assert names["nightly_orders_mart"]["candidate"] is True

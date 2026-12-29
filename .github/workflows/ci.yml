@@ -29,3 +29,10 @@ jobs:
         run: pytest
       - name: Demo
         run: shed demo --out shed-demo
+      - name: Pip install
+        run: |
+          python -m venv /tmp/shed-pkg
+          /tmp/shed-pkg/bin/pip install --upgrade pip
+          /tmp/shed-pkg/bin/pip install .
+          /tmp/shed-pkg/bin/shed demo --out /tmp/shed-pkg-demo
+          /tmp/shed-pkg/bin/python -c "from pathlib import Path; from shed.names import CANDIDATES_FILENAME, REPORT_HTML, REPORT_MARKDOWN; d = Path('/tmp/shed-pkg-demo'); assert (d / REPORT_HTML).is_file(); assert (d / REPORT_MARKDOWN).is_file(); assert (d / CANDIDATES_FILENAME).is_file()"

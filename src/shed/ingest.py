@@ -12,6 +12,7 @@ from typing import Any
 import duckdb
 
 from shed.money import D
+from shed.tables import REQUIRED_COLUMNS
 
 TABLE_ALIASES: dict[str, tuple[str, ...]] = {
     "usage": (
@@ -132,6 +133,9 @@ def _normalise_value(value: Any) -> Any:
     if isinstance(value, dict):
         return {k: _normalise_value(v) for k, v in value.items()}
     if isinstance(value, list):
+        # DuckDB MAP values can arrive as a list of {key, value} structs.
+        if value and isinstance(value[0], dict) and set(value[0].keys()) >= {"key", "value"}:
+            return {str(item["key"]): _normalise_value(item["value"]) for item in value}
         return [_normalise_value(v) for v in value]
     return value
 
@@ -146,11 +150,25 @@ def load_exports(directory: Path) -> ExportBundle:
     finally:
         con.close()
     missing_optional = [name for name in TABLE_ALIASES if name not in tables]
+    _validate_required_columns(tables)
     return ExportBundle(
         tables=tables,
         paths={k: str(v) for k, v in paths.items()},
         missing_optional=missing_optional,
     )
+
+
+def _validate_required_columns(tables: dict[str, list[dict[str, Any]]]) -> None:
+    for name, rows in tables.items():
+        needed = REQUIRED_COLUMNS.get(name)
+        if not needed or not rows:
+            continue
+        present = set(rows[0].keys())
+        missing = [col for col in needed if col not in present]
+        if missing:
+            raise ValueError(
+                f"{name} export is missing required columns: {', '.join(missing)}"
+            )
 
 
 def as_datetime(value: Any) -> datetime | None:

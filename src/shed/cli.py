@@ -10,6 +10,7 @@ from pathlib import Path
 from shed.assumptions import Assumptions
 from shed.demo_data import generate_demo_exports, packaged_demo_dir
 from shed.live import LiveError, fetch_live_exports
+from shed.names import CLI_NAME, DEMO_OUT_DIR, SCAN_OUT_DIR
 from shed.report import render_terminal, write_reports
 from shed.scan import scan_bundle, scan_exports
 from shed.schema import schema_json, write_schema
@@ -53,13 +54,13 @@ def _add_assumption_flags(parser: argparse.ArgumentParser) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="shed",
+        prog=CLI_NAME,
         description=(
             "Estimate how much of a Databricks bill could move to DuckDB or Polars, "
             "and what that would save at list price."
         ),
     )
-    parser.add_argument("--version", action="version", version=f"shed {__version__}")
+    parser.add_argument("--version", action="version", version=f"{CLI_NAME} {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 
     scan = sub.add_parser("scan", help="scan exported system tables or a live workspace")
@@ -79,7 +80,7 @@ def build_parser() -> argparse.ArgumentParser:
     demo = sub.add_parser("demo", help="run an end-to-end scan on synthetic fixtures")
     demo.add_argument("--fixtures", type=Path, help="optional fixture directory")
     _add_assumption_flags(demo)
-    demo.set_defaults(out=Path("shed-demo"))
+    demo.set_defaults(out=Path(DEMO_OUT_DIR))
 
     schema = sub.add_parser("schema", help="print the versioned candidate JSON schema")
     schema.add_argument("--out", type=Path, help="write the schema to this path")
@@ -113,7 +114,7 @@ def main(argv: list[str] | None = None) -> int:
 
     assumptions = _assumptions_from_args(args)
     if args.out is None:
-        args.out = Path("shed-demo") if args.command == "demo" else Path("shed-out")
+        args.out = Path(DEMO_OUT_DIR) if args.command == "demo" else Path(SCAN_OUT_DIR)
 
     if args.command == "demo":
         fixtures = _ensure_demo_fixtures(args.fixtures)
@@ -131,7 +132,7 @@ def main(argv: list[str] | None = None) -> int:
             try:
                 bundle = fetch_live_exports(tmp, days=args.days)
             except LiveError as exc:
-                sys.stderr.write(f"shed: {exc}\n")
+                sys.stderr.write(f"{CLI_NAME}: {exc}\n")
                 return 2
             result = scan_bundle(
                 bundle,

@@ -1,4 +1,4 @@
-"""Versioned JSON schema for candidate jobs consumed by the rewrite engine."""
+"""Versioned JSON schema for candidate jobs consumed by a rewrite engine."""
 
 from __future__ import annotations
 
@@ -9,17 +9,39 @@ from typing import Any
 
 from shed.models import ClassifiedWorkload, ScanResult
 from shed.money import dbus, money
-from shed.version import SCHEMA_ID, SCHEMA_VERSION
+from shed.names import PRODUCT_NAME, SCHEMA_FILENAME, SCHEMA_ID, SCHEMA_VERSION
+
+CANDIDATE_PROPERTIES: dict[str, Any] = {
+    "job_id": {"type": ["string", "null"]},
+    "workload_id": {"type": "string"},
+    "name": {"type": "string"},
+    "sql_or_notebook_path": {"type": ["string", "null"]},
+    "tables_read": {"type": "array", "items": {"type": "string"}},
+    "input_bytes_per_run": {"type": ["integer", "null"]},
+    "dbus": {"type": "string"},
+    "list_price_usd": {"type": "string"},
+    "annual_list_price_usd": {"type": "string"},
+    "compute_type": {"type": "string"},
+    "candidate": {"type": "boolean"},
+    "reason": {"type": "string"},
+    "exclusions": {"type": "array", "items": {"type": "string"}},
+    "workspace_id": {"type": "string"},
+    "kind": {"type": "string", "enum": ["job", "query", "other"]},
+    "warehouse_id": {"type": ["string", "null"]},
+    "run_count": {"type": "integer"},
+    "savings_usd_likely": {"type": "string"},
+}
 
 CANDIDATES_SCHEMA: dict[str, Any] = {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": SCHEMA_ID,
-    "title": "shed.candidates.v1",
+    "title": SCHEMA_VERSION,
     "description": (
-        "Stable candidate list emitted by shed. The paid rewrite engine consumes "
-        "this document. Fields are additive within v1."
+        f"Stable candidate list emitted by {PRODUCT_NAME}. "
+        "A rewrite engine consumes this document. Fields are additive within v1."
     ),
     "type": "object",
+    "additionalProperties": False,
     "required": [
         "schema",
         "schema_version",
@@ -32,9 +54,41 @@ CANDIDATES_SCHEMA: dict[str, Any] = {
         "schema": {"const": SCHEMA_VERSION},
         "schema_version": {"type": "integer", "const": 1},
         "generated_at": {"type": "string"},
-        "assumptions": {"type": "object"},
+        "assumptions": {
+            "type": "object",
+            "additionalProperties": False,
+            "required": [
+                "size_limit_gb",
+                "size_limit_low_gb",
+                "runtime_multiplier_low",
+                "runtime_multiplier_likely",
+                "runtime_multiplier_high",
+                "target_hourly_usd",
+                "target_instance",
+                "min_runs_for_recurring",
+                "days_in_year",
+                "currency",
+                "size_limit_bytes",
+                "notes",
+            ],
+            "properties": {
+                "size_limit_gb": {"type": "string"},
+                "size_limit_low_gb": {"type": "string"},
+                "runtime_multiplier_low": {"type": "string"},
+                "runtime_multiplier_likely": {"type": "string"},
+                "runtime_multiplier_high": {"type": "string"},
+                "target_hourly_usd": {"type": "string"},
+                "target_instance": {"type": "string"},
+                "min_runs_for_recurring": {"type": "integer"},
+                "days_in_year": {"type": "integer"},
+                "currency": {"type": "string"},
+                "size_limit_bytes": {"type": "integer"},
+                "notes": {"type": "array", "items": {"type": "string"}},
+            },
+        },
         "observation": {
             "type": "object",
+            "additionalProperties": False,
             "required": ["start", "end", "days"],
             "properties": {
                 "start": {"type": ["string", "null"]},
@@ -46,35 +100,28 @@ CANDIDATES_SCHEMA: dict[str, Any] = {
             "type": "array",
             "items": {
                 "type": "object",
+                "additionalProperties": False,
                 "required": [
                     "job_id",
+                    "workload_id",
                     "name",
                     "sql_or_notebook_path",
                     "tables_read",
                     "input_bytes_per_run",
                     "dbus",
                     "list_price_usd",
+                    "annual_list_price_usd",
                     "compute_type",
                     "candidate",
                     "reason",
+                    "exclusions",
+                    "workspace_id",
+                    "kind",
+                    "warehouse_id",
+                    "run_count",
+                    "savings_usd_likely",
                 ],
-                "properties": {
-                    "job_id": {"type": ["string", "null"]},
-                    "workload_id": {"type": "string"},
-                    "name": {"type": "string"},
-                    "sql_or_notebook_path": {"type": ["string", "null"]},
-                    "tables_read": {"type": "array", "items": {"type": "string"}},
-                    "input_bytes_per_run": {"type": ["integer", "null"]},
-                    "dbus": {"type": "string"},
-                    "list_price_usd": {"type": "string"},
-                    "annual_list_price_usd": {"type": "string"},
-                    "compute_type": {"type": "string"},
-                    "candidate": {"type": "boolean"},
-                    "reason": {"type": "string"},
-                    "exclusions": {"type": "array", "items": {"type": "string"}},
-                    "workspace_id": {"type": "string"},
-                    "kind": {"type": "string"},
-                },
+                "properties": CANDIDATE_PROPERTIES,
             },
         },
     },
@@ -137,8 +184,15 @@ def write_schema(path: Path) -> None:
 
 def packaged_schema_text() -> str:
     try:
-        return resources.files("shed").joinpath("schema/shed.candidates.v1.json").read_text(
+        return resources.files("shed").joinpath("schema", SCHEMA_FILENAME).read_text(
             encoding="utf-8"
         )
     except (FileNotFoundError, ModuleNotFoundError, AttributeError):
         return schema_json()
+
+
+def load_schema() -> dict[str, Any]:
+    parsed = json.loads(packaged_schema_text())
+    if not isinstance(parsed, dict):
+        raise TypeError("candidate schema must be a JSON object")
+    return parsed

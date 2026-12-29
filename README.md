@@ -25,7 +25,8 @@ The `shed` command is then on `PATH`.
 
 ## What it does
 
-1. Reads exported system tables as CSV or Parquet:
+1. Reads exported system tables as CSV or Parquet, using the documented
+   schemas for:
    `system.billing.usage`, `system.billing.list_prices`,
    `system.lakeflow.jobs`, `system.lakeflow.job_run_timeline`,
    `system.compute.clusters`, and `system.query.history` when present.
@@ -37,11 +38,16 @@ The `shed` command is then on `PATH`.
    restatements.
 4. Groups spend by job or recurring SQL query.
 5. Classifies each workload as a DuckDB candidate or not, with a reason.
-6. Writes a terminal summary, `shed-summary.json`, `shed-candidates.json`,
-   `shed-report.md` and `shed-report.html`.
+6. Writes a terminal summary and a finance report: `shed-summary.json`,
+   `shed-candidates.json`, `shed-report.md` and `shed-report.html`.
 
-`shed-candidates.json` follows schema `shed.candidates.v1`. Print the schema
-with `shed schema`.
+`shed demo` and `shed scan` both write the Markdown and HTML finance report.
+A controller can read annual list-price spend, addressable spend, the savings
+range, and the top 10 jobs from those files.
+
+`shed-candidates.json` is the input contract for a rewrite engine. It follows
+schema `shed.candidates.v1`. Print the schema with `shed schema`. The schema
+file is `schema/shed.candidates.v1.json`.
 
 ## Example
 
@@ -50,7 +56,8 @@ shed demo
 ```
 
 This runs the scanner on the synthetic fixtures shipped with the package.
-Those fixtures are invented. They are not taken from a real account.
+Those fixtures follow the documented system table schemas. They are invented.
+They are not taken from a real account.
 
 On the shipped fixtures, with the default assumptions, the summary is:
 

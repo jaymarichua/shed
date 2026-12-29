@@ -2,8 +2,9 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/jaymarichua/shed/schema/shed.candidates.v1.json",
   "title": "shed.candidates.v1",
-  "description": "Stable candidate list emitted by shed. The paid rewrite engine consumes this document. Fields are additive within v1.",
+  "description": "Stable candidate list emitted by shed. A rewrite engine consumes this document. Fields are additive within v1.",
   "type": "object",
+  "additionalProperties": false,
   "required": [
     "schema",
     "schema_version",
@@ -24,10 +25,67 @@
       "type": "string"
     },
     "assumptions": {
-      "type": "object"
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "size_limit_gb",
+        "size_limit_low_gb",
+        "runtime_multiplier_low",
+        "runtime_multiplier_likely",
+        "runtime_multiplier_high",
+        "target_hourly_usd",
+        "target_instance",
+        "min_runs_for_recurring",
+        "days_in_year",
+        "currency",
+        "size_limit_bytes",
+        "notes"
+      ],
+      "properties": {
+        "size_limit_gb": {
+          "type": "string"
+        },
+        "size_limit_low_gb": {
+          "type": "string"
+        },
+        "runtime_multiplier_low": {
+          "type": "string"
+        },
+        "runtime_multiplier_likely": {
+          "type": "string"
+        },
+        "runtime_multiplier_high": {
+          "type": "string"
+        },
+        "target_hourly_usd": {
+          "type": "string"
+        },
+        "target_instance": {
+          "type": "string"
+        },
+        "min_runs_for_recurring": {
+          "type": "integer"
+        },
+        "days_in_year": {
+          "type": "integer"
+        },
+        "currency": {
+          "type": "string"
+        },
+        "size_limit_bytes": {
+          "type": "integer"
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
     },
     "observation": {
       "type": "object",
+      "additionalProperties": false,
       "required": [
         "start",
         "end",
@@ -55,17 +113,26 @@
       "type": "array",
       "items": {
         "type": "object",
+        "additionalProperties": false,
         "required": [
           "job_id",
+          "workload_id",
           "name",
           "sql_or_notebook_path",
           "tables_read",
           "input_bytes_per_run",
           "dbus",
           "list_price_usd",
+          "annual_list_price_usd",
           "compute_type",
           "candidate",
-          "reason"
+          "reason",
+          "exclusions",
+          "workspace_id",
+          "kind",
+          "warehouse_id",
+          "run_count",
+          "savings_usd_likely"
         ],
         "properties": {
           "job_id": {
@@ -126,6 +193,23 @@
             "type": "string"
           },
           "kind": {
+            "type": "string",
+            "enum": [
+              "job",
+              "query",
+              "other"
+            ]
+          },
+          "warehouse_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "run_count": {
+            "type": "integer"
+          },
+          "savings_usd_likely": {
             "type": "string"
           }
         }

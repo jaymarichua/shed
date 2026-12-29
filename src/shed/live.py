@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from shed.ingest import ExportBundle, load_exports
+from shed.names import CLI_NAME
 
 READ_ONLY_PREFIXES = ("SELECT", "WITH", "SHOW", "DESCRIBE", "DESC")
 
@@ -31,13 +32,18 @@ EXPORT_QUERIES: dict[str, str] = {
     """,
     "jobs": """
         SELECT account_id, workspace_id, job_id, name, description, creator_id,
-               tags, change_time, delete_time, run_as, trigger_type
+               tags, change_time, delete_time, run_as, trigger, trigger_type,
+               triggers, run_as_user_name, creator_user_name, paused,
+               timeout_seconds, health_rules, deployment, create_time
         FROM system.lakeflow.jobs
     """,
     "job_run_timeline": """
         SELECT account_id, workspace_id, job_id, run_id, period_start_time,
                period_end_time, trigger_type, run_type, run_name, compute_ids,
-               result_state, termination_code
+               result_state, termination_code, job_parameters, source_task_run_id,
+               root_task_run_id, compute, termination_type, setup_duration_seconds,
+               queue_duration_seconds, run_duration_seconds, cleanup_duration_seconds,
+               execution_duration_seconds
         FROM system.lakeflow.job_run_timeline
         WHERE period_start_time >= date_sub(current_timestamp(), {days})
     """,
@@ -45,14 +51,25 @@ EXPORT_QUERIES: dict[str, str] = {
         SELECT account_id, workspace_id, cluster_id, cluster_name, owned_by,
                create_time, delete_time, driver_node_type, worker_node_type,
                worker_count, min_autoscale_workers, max_autoscale_workers,
-               cluster_source, dbr_version, change_time, change_date
+               auto_termination_minutes, enable_elastic_disk, tags, cluster_source,
+               init_scripts, aws_attributes, azure_attributes, gcp_attributes,
+               driver_instance_pool_id, worker_instance_pool_id, dbr_version,
+               change_time, change_date, data_security_mode, policy_id
         FROM system.compute.clusters
     """,
     "query_history": """
-        SELECT account_id, workspace_id, statement_id, execution_status, compute,
-               statement_text, statement_type, total_duration_ms,
-               execution_duration_ms, start_time, end_time, read_bytes,
-               read_rows, query_source
+        SELECT account_id, workspace_id, statement_id, session_id, execution_status,
+               compute, executed_by_user_id, executed_by, statement_text,
+               statement_type, error_message, client_application, client_driver,
+               cache_origin_statement_id, total_duration_ms,
+               waiting_for_compute_duration_ms, waiting_at_capacity_duration_ms,
+               execution_duration_ms, compilation_duration_ms, total_task_duration_ms,
+               result_fetch_duration_ms, start_time, end_time, update_time,
+               read_partitions, pruned_files, read_files, read_rows, produced_rows,
+               read_bytes, pruned_files_bytes, read_files_bytes, read_io_cache_percent,
+               from_result_cache, spilled_local_bytes, written_bytes, written_rows,
+               written_files, shuffle_read_bytes, query_source, query_parameters,
+               executed_as, executed_as_user_id, query_tags
         FROM system.query.history
         WHERE start_time >= date_sub(current_timestamp(), {days})
     """,
@@ -102,7 +119,7 @@ def _request(method: str, url: str, token: str, payload: dict[str, Any] | None =
         headers={
             "Authorization": f"Bearer {token}",
             "Content-Type": "application/json",
-            "User-Agent": "shed-cli",
+            "User-Agent": f"{CLI_NAME}-cli",
         },
     )
     try:

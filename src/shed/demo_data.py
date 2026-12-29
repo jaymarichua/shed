@@ -9,6 +9,14 @@ from typing import Any
 
 import duckdb
 
+from shed.tables import (
+    IDENTITY_METADATA_FIELDS,
+    TABLE_COLUMNS,
+    TABLE_DDL,
+    USAGE_METADATA_FIELDS,
+    pad_struct,
+)
+
 WORKSPACE = "1111111111111111"
 ACCOUNT = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
 CLOUD = "AWS"
@@ -530,16 +538,266 @@ def generate_demo_exports(directory: Path) -> Path:
         }
     )
 
-    _write_parquet(directory / "usage.parquet", usage)
-    _write_parquet(directory / "list_prices.parquet", prices)
-    _write_parquet(directory / "jobs.parquet", jobs)
-    _write_parquet(directory / "job_run_timeline.parquet", runs)
-    _write_parquet(directory / "clusters.parquet", clusters)
-    _write_parquet(directory / "query_history.parquet", history)
-
-    # Small CSV copies of prices and a usage sample so CSV ingest is covered.
-    _write_csv(directory / "list_prices.csv", prices)
+    tables = {
+        "usage": [_complete_usage(row) for row in usage],
+        "list_prices": [_complete_prices(row) for row in prices],
+        "jobs": [_complete_job(row) for row in jobs],
+        "job_run_timeline": [_complete_run(row) for row in runs],
+        "clusters": [_complete_cluster(row) for row in clusters],
+        "query_history": [_complete_history(row) for row in history],
+    }
+    for name, rows in tables.items():
+        _write_typed_parquet(directory / f"{name}.parquet", name, rows)
+        _write_csv(directory / f"{name}.csv", rows)
     return directory
+
+
+def _complete_usage(row: dict[str, Any]) -> dict[str, Any]:
+    features = dict(row.get("product_features") or {})
+    return {
+        "record_id": row["record_id"],
+        "account_id": row["account_id"],
+        "workspace_id": row["workspace_id"],
+        "sku_name": row["sku_name"],
+        "cloud": row["cloud"],
+        "usage_start_time": row["usage_start_time"],
+        "usage_end_time": row["usage_end_time"],
+        "usage_date": row["usage_date"],
+        "custom_tags": row.get("custom_tags") or {},
+        "usage_unit": row["usage_unit"],
+        "usage_quantity": row["usage_quantity"],
+        "usage_metadata": pad_struct(USAGE_METADATA_FIELDS, row.get("usage_metadata")),
+        "identity_metadata": pad_struct(IDENTITY_METADATA_FIELDS, row.get("identity_metadata")),
+        "record_type": row["record_type"],
+        "ingestion_date": row["ingestion_date"],
+        "billing_origin_product": row["billing_origin_product"],
+        "product_features": {
+            "jobs_tier": features.get("jobs_tier"),
+            "sql_tier": features.get("sql_tier"),
+            "dlt_tier": features.get("dlt_tier"),
+            "is_serverless": features.get("is_serverless"),
+            "is_photon": features.get("is_photon"),
+            "serving_type": features.get("serving_type"),
+            "offering_type": features.get("offering_type"),
+            "performance_target": features.get("performance_target"),
+            "ai_runtime": None,
+            "model_serving": None,
+            "ai_gateway": None,
+            "serverless_gpu": None,
+            "ai_functions": None,
+            "networking": None,
+            "agent_bricks": None,
+        },
+        "usage_type": row["usage_type"],
+    }
+
+
+def _complete_prices(row: dict[str, Any]) -> dict[str, Any]:
+    pricing = row["pricing"]
+    default = pricing.get("default") if isinstance(pricing, dict) else pricing
+    effective = None
+    if isinstance(pricing, dict):
+        effective_list = pricing.get("effective_list")
+        if isinstance(effective_list, dict):
+            effective = effective_list.get("default")
+    return {
+        "price_start_time": row["price_start_time"],
+        "price_end_time": row.get("price_end_time"),
+        "account_id": row["account_id"],
+        "sku_name": row["sku_name"],
+        "cloud": row["cloud"],
+        "currency_code": row["currency_code"],
+        "usage_unit": row["usage_unit"],
+        "pricing": {
+            "default": default,
+            "promotional": {"default": None},
+            "effective_list": {"default": effective or default},
+        },
+    }
+
+
+def _job_trigger(trigger_type: str | None) -> dict[str, Any]:
+    trigger: dict[str, Any] = {
+        "file_arrival": None,
+        "periodic": None,
+        "continuous": None,
+        "table_update": None,
+        "schedule": None,
+        "pause_status": "UNPAUSED",
+    }
+    if trigger_type == "PERIODIC":
+        trigger["periodic"] = {"interval": 1, "units": "DAYS"}
+    elif trigger_type == "CONTINUOUS":
+        trigger["continuous"] = {"enabled": True}
+    elif trigger_type == "CRON":
+        trigger["schedule"] = {
+            "quartz_cron_expression": "0 0 2 * * ?",
+            "timezone_id": "UTC",
+        }
+    return trigger
+
+
+def _complete_job(row: dict[str, Any]) -> dict[str, Any]:
+    raw_trigger = row.get("trigger_type")
+    trigger = _job_trigger(raw_trigger if isinstance(raw_trigger, str) else None)
+    return {
+        "account_id": row["account_id"],
+        "workspace_id": row["workspace_id"],
+        "job_id": row["job_id"],
+        "name": row["name"],
+        "description": row.get("description"),
+        "creator_id": row.get("creator_id"),
+        "tags": row.get("tags") or {},
+        "change_time": row["change_time"],
+        "delete_time": row.get("delete_time"),
+        "run_as": row.get("run_as"),
+        "trigger": trigger,
+        "trigger_type": row.get("trigger_type"),
+        "triggers": [trigger],
+        "run_as_user_name": "fixture-user",
+        "creator_user_name": "fixture-user",
+        "paused": False,
+        "timeout_seconds": 0,
+        "health_rules": [],
+        "deployment": None,
+        "create_time": "2025-12-01T00:00:00+00:00",
+    }
+
+
+def _complete_run(row: dict[str, Any]) -> dict[str, Any]:
+    compute_ids = row.get("compute_ids") or []
+    return {
+        "account_id": row["account_id"],
+        "workspace_id": row["workspace_id"],
+        "job_id": row["job_id"],
+        "run_id": row["run_id"],
+        "period_start_time": row["period_start_time"],
+        "period_end_time": row["period_end_time"],
+        "trigger_type": row.get("trigger_type"),
+        "run_type": row.get("run_type"),
+        "run_name": row.get("run_name"),
+        "compute_ids": compute_ids,
+        "result_state": row.get("result_state"),
+        "termination_code": row.get("termination_code"),
+        "job_parameters": {},
+        "source_task_run_id": None,
+        "root_task_run_id": None,
+        "compute": [
+            {"type": "CLUSTER", "cluster_id": cid, "warehouse_id": None} for cid in compute_ids
+        ],
+        "termination_type": "SUCCESS",
+        "setup_duration_seconds": 0,
+        "queue_duration_seconds": 0,
+        "run_duration_seconds": 0,
+        "cleanup_duration_seconds": 0,
+        "execution_duration_seconds": 0,
+    }
+
+
+def _complete_cluster(row: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "account_id": row["account_id"],
+        "workspace_id": row["workspace_id"],
+        "cluster_id": row["cluster_id"],
+        "cluster_name": row["cluster_name"],
+        "owned_by": row.get("owned_by"),
+        "create_time": row.get("create_time"),
+        "delete_time": row.get("delete_time"),
+        "driver_node_type": row.get("driver_node_type"),
+        "worker_node_type": row.get("worker_node_type"),
+        "worker_count": row.get("worker_count"),
+        "min_autoscale_workers": row.get("min_autoscale_workers"),
+        "max_autoscale_workers": row.get("max_autoscale_workers"),
+        "auto_termination_minutes": 30,
+        "enable_elastic_disk": True,
+        "tags": {},
+        "cluster_source": row.get("cluster_source"),
+        "init_scripts": [],
+        "aws_attributes": {
+            "first_on_demand": 0,
+            "availability": "SPOT_WITH_FALLBACK",
+            "zone_id": "us-west-2a",
+            "instance_profile_arn": None,
+            "spot_bid_price_percent": 100,
+            "ebs_volume_type": None,
+            "ebs_volume_count": None,
+            "ebs_volume_size": None,
+            "ebs_volume_iops": None,
+            "ebs_volume_throughput": None,
+        },
+        "azure_attributes": None,
+        "gcp_attributes": None,
+        "driver_instance_pool_id": None,
+        "worker_instance_pool_id": None,
+        "dbr_version": row.get("dbr_version"),
+        "change_time": row.get("change_time"),
+        "change_date": row.get("change_date"),
+        "data_security_mode": "SINGLE_USER",
+        "policy_id": None,
+    }
+
+
+def _complete_history(row: dict[str, Any]) -> dict[str, Any]:
+    source = row.get("query_source") or {}
+    job_info = source.get("job_info") if isinstance(source, dict) else None
+    return {
+        "account_id": row["account_id"],
+        "workspace_id": row["workspace_id"],
+        "statement_id": row["statement_id"],
+        "session_id": f"session-{row['statement_id']}",
+        "execution_status": row["execution_status"],
+        "compute": row.get("compute"),
+        "executed_by_user_id": "fixture-user",
+        "executed_by": "fixture-user",
+        "statement_text": row.get("statement_text"),
+        "statement_type": row.get("statement_type"),
+        "error_message": None,
+        "client_application": "Databricks Jobs",
+        "client_driver": None,
+        "cache_origin_statement_id": row["statement_id"],
+        "total_duration_ms": row.get("total_duration_ms"),
+        "waiting_for_compute_duration_ms": 0,
+        "waiting_at_capacity_duration_ms": 0,
+        "execution_duration_ms": row.get("execution_duration_ms"),
+        "compilation_duration_ms": 0,
+        "total_task_duration_ms": row.get("execution_duration_ms"),
+        "result_fetch_duration_ms": 0,
+        "start_time": row.get("start_time"),
+        "end_time": row.get("end_time"),
+        "update_time": row.get("end_time"),
+        "read_partitions": 1,
+        "pruned_files": 0,
+        "read_files": 1,
+        "read_rows": row.get("read_rows"),
+        "produced_rows": 1,
+        "read_bytes": row.get("read_bytes"),
+        "pruned_files_bytes": 0,
+        "read_files_bytes": row.get("read_bytes"),
+        "read_io_cache_percent": 0,
+        "from_result_cache": False,
+        "spilled_local_bytes": 0,
+        "written_bytes": 0,
+        "written_rows": 0,
+        "written_files": 0,
+        "shuffle_read_bytes": 0,
+        "query_source": {
+            "alert_id": None,
+            "sql_query_id": source.get("sql_query_id") if isinstance(source, dict) else None,
+            "dashboard_id": source.get("dashboard_id") if isinstance(source, dict) else None,
+            "notebook_id": None,
+            "job_info": {
+                "job_id": job_info.get("job_id") if isinstance(job_info, dict) else None,
+                "job_run_id": job_info.get("job_run_id") if isinstance(job_info, dict) else None,
+                "job_task_run_id": None,
+            },
+            "legacy_dashboard_id": None,
+            "genie_space_id": None,
+        },
+        "query_parameters": {"named_parameters": {}, "pos_parameters": None, "truncated": False},
+        "executed_as": "fixture-user",
+        "executed_as_user_id": "fixture-user",
+        "query_tags": {},
+    }
 
 
 def _json_ready(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -555,31 +813,31 @@ def _json_ready(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return out
 
 
-def _write_parquet(path: Path, rows: list[dict[str, Any]]) -> None:
+def _write_typed_parquet(path: Path, table: str, rows: list[dict[str, Any]]) -> None:
+    con = duckdb.connect(database=":memory:")
+    try:
+        con.execute(f"CREATE TABLE fixture ({TABLE_DDL[table]})")
+        columns = TABLE_COLUMNS[table]
+        placeholders = ", ".join("?" for _ in columns)
+        col_sql = ", ".join('"' + col.replace('"', '""') + '"' for col in columns)
+        values = [tuple(row.get(col) for col in columns) for row in rows]
+        con.executemany(f"INSERT INTO fixture ({col_sql}) VALUES ({placeholders})", values)
+        dst = str(path).replace("'", "''")
+        con.execute(f"COPY fixture TO '{dst}' (FORMAT PARQUET)")
+    finally:
+        con.close()
+
+
+def _write_csv(path: Path, rows: list[dict[str, Any]]) -> None:
     payload = path.with_suffix(".json")
-    payload.write_text(json.dumps(_json_ready(rows)), encoding="utf-8")
+    payload.write_text(json.dumps(_json_ready(rows), default=str), encoding="utf-8")
     con = duckdb.connect(database=":memory:")
     try:
         src = str(payload).replace("'", "''")
         dst = str(path).replace("'", "''")
         con.execute(
             f"COPY (SELECT * FROM read_json_auto('{src}', maximum_object_size=100000000)) "
-            f"TO '{dst}' (FORMAT PARQUET)"
-        )
-    finally:
-        con.close()
-        payload.unlink(missing_ok=True)
-
-
-def _write_csv(path: Path, rows: list[dict[str, Any]]) -> None:
-    payload = path.with_suffix(".json")
-    payload.write_text(json.dumps(_json_ready(rows)), encoding="utf-8")
-    con = duckdb.connect(database=":memory:")
-    try:
-        src = str(payload).replace("'", "''")
-        dst = str(path).replace("'", "''")
-        con.execute(
-            f"COPY (SELECT * FROM read_json_auto('{src}')) TO '{dst}' (HEADER, DELIMITER ',')"
+            f"TO '{dst}' (HEADER, DELIMITER ',')"
         )
     finally:
         con.close()
