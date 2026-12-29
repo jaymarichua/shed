@@ -117,7 +117,9 @@ def build_workloads(
 
     # Query history keyed by job id or warehouse.
     job_reads: dict[tuple[str, str], list[int]] = defaultdict(list)
+    job_shuffles: dict[tuple[str, str], list[int]] = defaultdict(list)
     job_sql: dict[tuple[str, str], str] = {}
+    job_statement_types: dict[tuple[str, str], str] = {}
     job_tables: dict[tuple[str, str], list[str]] = defaultdict(list)
     warehouse_queries: dict[tuple[str, str], dict[str, Any]] = {}
 
@@ -137,15 +139,24 @@ def build_workloads(
         if isinstance(compute, dict) and compute.get("warehouse_id"):
             warehouse_id = str(compute["warehouse_id"])
         read_bytes = row.get("read_bytes")
+        shuffle_bytes = row.get("shuffle_read_bytes")
         statement = row.get("statement_text")
         statement_text = str(statement) if statement not in (None, "", "<REDACTED>") else None
+        statement_type = str(row.get("statement_type") or "") or None
+        dashboard_id = None
+        if isinstance(source, dict) and source.get("dashboard_id") not in (None, ""):
+            dashboard_id = str(source["dashboard_id"])
         tables_read = extract_tables(statement_text)
         if job_id:
             key = (workspace, job_id)
             if read_bytes is not None:
                 job_reads[key].append(int(read_bytes))
+            if shuffle_bytes is not None:
+                job_shuffles[key].append(int(shuffle_bytes))
             if statement_text and key not in job_sql:
                 job_sql[key] = statement_text
+            if statement_type and key not in job_statement_types:
+                job_statement_types[key] = statement_type
             for t in tables_read:
                 if t not in job_tables[key]:
                     job_tables[key].append(t)
@@ -163,8 +174,11 @@ def build_workloads(
                     "warehouse_id": warehouse_id,
                     "name": display_name,
                     "statement_text": statement_text,
+                    "statement_type": statement_type,
+                    "dashboard_id": dashboard_id,
                     "tables": tables_read,
                     "reads": [],
+                    "shuffles": [],
                     "runs": 0,
                     "hours": Decimal("0"),
                     "query_id": str(qid) if qid else ident,
@@ -173,6 +187,10 @@ def build_workloads(
             bucket["runs"] += 1
             if read_bytes is not None:
                 bucket["reads"].append(int(read_bytes))
+            if shuffle_bytes is not None:
+                bucket["shuffles"].append(int(shuffle_bytes))
+            if dashboard_id and not bucket.get("dashboard_id"):
+                bucket["dashboard_id"] = dashboard_id
             duration_ms = row.get("total_duration_ms") or row.get("execution_duration_ms") or 0
             bucket["hours"] += Decimal(str(duration_ms)) / Decimal("3600000")
 
@@ -254,6 +272,8 @@ def build_workloads(
         key = (workspace, job_id)
         reads = job_reads.get(key) or []
         input_bytes = max(reads) if reads else None
+        shuffles = job_shuffles.get(key) or []
+        shuffle_bytes = max(shuffles) if shuffles else None
         cluster_id = next(iter(acc.cluster_ids), None)
         if cluster_id is None and job_compute_ids.get(key):
             cluster_id = next(iter(job_compute_ids[key]))
@@ -300,6 +320,8 @@ def build_workloads(
                 usage_types=sorted(acc.usage_types),
                 first_seen=min(acc.dates) if acc.dates else None,
                 last_seen=max(acc.dates) if acc.dates else None,
+                statement_type=job_statement_types.get(key),
+                shuffle_bytes_per_run=shuffle_bytes,
             )
         )
 
@@ -318,6 +340,7 @@ def build_workloads(
         total_q_hours = warehouse_query_hours[wh]
         share = (bucket["hours"] / total_q_hours) if total_q_hours > 0 else Decimal("0")
         reads = bucket["reads"]
+        shuffles = bucket.get("shuffles") or []
         workloads.append(
             Workload(
                 workload_id=f"query:{workspace}:{qkey}",
@@ -344,6 +367,9 @@ def build_workloads(
                 usage_types=sorted(wh_acc.usage_types),
                 first_seen=min(wh_acc.dates) if wh_acc.dates else None,
                 last_seen=max(wh_acc.dates) if wh_acc.dates else None,
+                dashboard_id=bucket.get("dashboard_id"),
+                statement_type=bucket.get("statement_type"),
+                shuffle_bytes_per_run=max(shuffles) if shuffles else None,
             )
         )
 

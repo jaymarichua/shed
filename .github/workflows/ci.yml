@@ -28,11 +28,20 @@ jobs:
       - name: Pytest
         run: pytest
       - name: Demo
-        run: shed demo --out shed-demo
+        run: |
+          shed demo --out shed-demo --html
+          shed report --demo --out shed-report --html shed-report/shed-report.html
+          test -f shed-demo/shed-report.html
+          test -f shed-demo/shed-report.md
+          test -f shed-report/shed-report.html
+          grep -q "Reads system tables only; zero business data leaves your VPC" shed-demo/shed-report.html
+          grep -q "DuckDB candidates" shed-demo/shed-report.md
+          grep -q "ClickHouse candidates" shed-demo/shed-report.html
       - name: Pip install
         run: |
           python -m venv /tmp/shed-pkg
           /tmp/shed-pkg/bin/pip install --upgrade pip
           /tmp/shed-pkg/bin/pip install .
-          /tmp/shed-pkg/bin/shed demo --out /tmp/shed-pkg-demo
-          /tmp/shed-pkg/bin/python -c "from pathlib import Path; from shed.names import CANDIDATES_FILENAME, REPORT_HTML, REPORT_MARKDOWN; d = Path('/tmp/shed-pkg-demo'); assert (d / REPORT_HTML).is_file(); assert (d / REPORT_MARKDOWN).is_file(); assert (d / CANDIDATES_FILENAME).is_file()"
+          /tmp/shed-pkg/bin/shed demo --out /tmp/shed-pkg-demo --html
+          /tmp/shed-pkg/bin/shed report --demo --out /tmp/shed-pkg-report --html
+          /tmp/shed-pkg/bin/python -c "from pathlib import Path; from shed.names import CANDIDATES_FILENAME, REPORT_HTML, REPORT_MARKDOWN; d = Path('/tmp/shed-pkg-demo'); r = Path('/tmp/shed-pkg-report'); assert (d / REPORT_HTML).is_file(); assert (d / REPORT_MARKDOWN).is_file(); assert (d / CANDIDATES_FILENAME).is_file(); assert (r / REPORT_HTML).is_file(); html = (d / REPORT_HTML).read_text(); assert 'cdn.' not in html.lower(); assert 'https://' not in html; assert 'Reads system tables only; zero business data leaves your VPC' in html"

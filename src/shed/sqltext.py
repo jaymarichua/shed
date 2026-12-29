@@ -100,6 +100,18 @@ def has_lakehouse_read(text: str | None) -> bool:
     return bool(extract_tables(text))
 
 
+def is_serving_query(text: str | None, statement_type: str | None = None) -> bool:
+    kind = (statement_type or "").strip().upper()
+    if kind in {"SELECT", "SHOW", "DESCRIBE", "DESC", "EXPLAIN"}:
+        return True
+    if kind in {"INSERT", "REPLACE", "CREATE", "MERGE", "UPDATE", "DELETE", "COPY"}:
+        return False
+    if not text:
+        return False
+    stripped = text.lstrip().lstrip("(").lstrip().upper()
+    return stripped.startswith("SELECT") or stripped.startswith("WITH ")
+
+
 def looks_like_gpu(sku_names: Iterable[str], node_types: Iterable[str], text: str | None) -> bool:
     blob = " ".join([*sku_names, *node_types, text or ""])
     if "GPU" in blob.upper() or "SERVERLESS_GPU" in blob.upper():

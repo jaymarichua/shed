@@ -3,8 +3,7 @@ from decimal import Decimal
 from shed.assumptions import Assumptions
 from shed.classify import classify_workload
 from shed.estimate import estimate_workload, replacement_cost, savings_against
-from shed.money import money
-from tests.test_classify import _job
+from tests.test_classify import _bi, _job
 
 
 def test_replacement_and_savings_exact() -> None:
@@ -39,7 +38,7 @@ def test_candidate_annual_savings_exact() -> None:
     assert estimated.savings_usd_high == Decimal("438.00")
 
 
-def test_medium_size_excluded_from_low_range() -> None:
+def test_over_50gb_has_zero_savings() -> None:
     assumptions = Assumptions()
     workload = _job(
         list_price_usd=Decimal("730.00"),
@@ -48,8 +47,28 @@ def test_medium_size_excluded_from_low_range() -> None:
         run_count=365,
     )
     classification = classify_workload(workload, assumptions)
-    assert classification.candidate is True
-    assert classification.confidence == "medium"
+    assert classification.candidate is False
+    assert classification.route == "spark"
     estimated = estimate_workload(workload, classification, 365, assumptions)
     assert estimated.savings_usd_low == Decimal("0.00")
-    assert estimated.savings_usd_likely == money(Decimal("730.00") - Decimal("456.25"))
+    assert estimated.savings_usd_likely == Decimal("0.00")
+    assert estimated.savings_usd_high == Decimal("0.00")
+
+
+def test_clickhouse_savings_use_clickhouse_rates() -> None:
+    assumptions = Assumptions()
+    workload = _bi(
+        list_price_usd=Decimal("730.00"),
+        wall_clock_hours=Decimal("365"),
+        run_count=1080,
+    )
+    classification = classify_workload(workload, assumptions)
+    assert classification.route == "clickhouse"
+    estimated = estimate_workload(workload, classification, 365, assumptions)
+    # likely: 365 * 1.00 * 0.50 = 182.50; savings 547.50
+    assert estimated.replacement_usd_likely == Decimal("182.50")
+    assert estimated.savings_usd_likely == Decimal("547.50")
+    # conservative: 365 * 1.50 * 0.50 = 273.75; savings 456.25
+    assert estimated.savings_usd_low == Decimal("456.25")
+    # high: 365 * 0.70 * 0.50 = 127.75; savings 602.25
+    assert estimated.savings_usd_high == Decimal("602.25")

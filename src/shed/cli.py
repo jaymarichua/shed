@@ -10,8 +10,9 @@ from pathlib import Path
 from shed.assumptions import Assumptions
 from shed.demo_data import generate_demo_exports, packaged_demo_dir
 from shed.live import LiveError, fetch_live_exports
+from shed.models import ScanResult
 from shed.names import CLI_NAME, DEMO_OUT_DIR, SCAN_OUT_DIR
-from shed.report import render_terminal, write_reports
+from shed.report import render_executive_terminal, render_terminal, write_reports
 from shed.scan import scan_bundle, scan_exports
 from shed.schema import schema_json, write_schema
 from shed.version import SCHEMA_VERSION, __version__
@@ -30,15 +31,25 @@ def _assumptions_from_args(args: argparse.Namespace) -> Assumptions:
         min_runs_for_recurring=base.min_runs_for_recurring,
         days_in_year=base.days_in_year,
         currency=base.currency,
+        clickhouse_hourly_usd=Decimal(
+            str(getattr(args, "clickhouse_hourly_usd", base.clickhouse_hourly_usd))
+        ),
+        clickhouse_runtime_multiplier_low=base.clickhouse_runtime_multiplier_low,
+        clickhouse_runtime_multiplier_likely=base.clickhouse_runtime_multiplier_likely,
+        clickhouse_runtime_multiplier_high=base.clickhouse_runtime_multiplier_high,
+        clickhouse_min_runs=base.clickhouse_min_runs,
+        dbu_per_gb_min=base.dbu_per_gb_min,
+        short_job_hours=base.short_job_hours,
+        shuffle_limit_gb=base.shuffle_limit_gb,
     )
 
 
 def _add_assumption_flags(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--size-limit-gb", default="100", help="candidate input size cap in GB")
+    parser.add_argument("--size-limit-gb", default="50", help="DuckDB candidate input size cap in GB")
     parser.add_argument(
         "--size-limit-low-gb",
         default="50",
-        help="input size cap used for the low savings range",
+        help="input size cap used for the conservative savings range",
     )
     parser.add_argument("--runtime-multiplier-low", default="2.00")
     parser.add_argument("--runtime-multiplier-likely", default="1.25")
@@ -48,15 +59,24 @@ def _add_assumption_flags(parser: argparse.ArgumentParser) -> None:
         "--target-instance",
         default="16 vCPU, 64 GiB RAM, on-demand equivalent",
     )
+    parser.add_argument("--clickhouse-hourly-usd", default="0.50")
     parser.add_argument("--top", type=int, default=10, help="number of top jobs to print")
     parser.add_argument("--out", type=Path, default=None, help="output directory")
+    parser.add_argument(
+        "--html",
+        nargs="?",
+        const="",
+        default=None,
+        metavar="PATH",
+        help="write the executive HTML report (optional PATH; default is <out>/shed-report.html)",
+    )
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog=CLI_NAME,
         description=(
-            "Estimate how much of a Databricks bill could move to DuckDB or Polars, "
+            "Estimate how much of a Databricks bill could move to DuckDB or ClickHouse, "
             "and what that would save at list price."
         ),
     )
@@ -82,6 +102,29 @@ def build_parser() -> argparse.ArgumentParser:
     _add_assumption_flags(demo)
     demo.set_defaults(out=Path(DEMO_OUT_DIR))
 
+    report = sub.add_parser(
+        "report",
+        help="write the one-page executive HTML and Markdown savings report",
+    )
+    report.add_argument(
+        "--exports",
+        type=Path,
+        help="directory of CSV or Parquet exports of Databricks system tables",
+    )
+    report.add_argument(
+        "--live",
+        action="store_true",
+        help="read system tables through the Databricks SQL API (read-only)",
+    )
+    report.add_argument("--days", type=int, default=365, help="live lookback window in days")
+    report.add_argument(
+        "--demo",
+        action="store_true",
+        help="run on the synthetic fixtures shipped with the package",
+    )
+    report.add_argument("--fixtures", type=Path, help="optional fixture directory for --demo")
+    _add_assumption_flags(report)
+
     schema = sub.add_parser("schema", help="print the versioned candidate JSON schema")
     schema.add_argument("--out", type=Path, help="write the schema to this path")
 
@@ -100,6 +143,44 @@ def _ensure_demo_fixtures(path: Path | None) -> Path:
     return packaged
 
 
+def _html_path(args: argparse.Namespace) -> Path | None:
+    raw = getattr(args, "html", None)
+    if raw in (None, ""):
+        return None
+    return Path(raw)
+
+
+def _scan_from_args(parser: argparse.ArgumentParser, args: argparse.Namespace) -> ScanResult | int:
+    assumptions = _assumptions_from_args(args)
+    if args.command == "demo" or (args.command == "report" and (args.demo or (not args.exports and not args.live))):
+        fixtures = _ensure_demo_fixtures(getattr(args, "fixtures", None))
+        result = scan_exports(fixtures, assumptions=assumptions)
+        result.source = {
+            "mode": "demo",
+            "fixtures": str(fixtures),
+            "schema": SCHEMA_VERSION,
+        }
+        return result
+    if args.live and args.exports:
+        parser.error("use either --exports or --live, not both")
+    if args.live:
+        tmp = Path(args.out) / "live-exports"
+        try:
+            bundle = fetch_live_exports(tmp, days=args.days)
+        except LiveError as exc:
+            sys.stderr.write(f"{CLI_NAME}: {exc}\n")
+            return 2
+        return scan_bundle(
+            bundle,
+            assumptions=assumptions,
+            source={"mode": "live", "days": args.days, "read_only": True},
+        )
+    if args.exports:
+        return scan_exports(args.exports, assumptions=assumptions)
+    parser.error("scan requires --exports DIR or --live")
+    return 2
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -112,44 +193,28 @@ def main(argv: list[str] | None = None) -> int:
             sys.stdout.write(text)
         return 0
 
-    assumptions = _assumptions_from_args(args)
     if args.out is None:
-        args.out = Path(DEMO_OUT_DIR) if args.command == "demo" else Path(SCAN_OUT_DIR)
-
-    if args.command == "demo":
-        fixtures = _ensure_demo_fixtures(args.fixtures)
-        result = scan_exports(fixtures, assumptions=assumptions)
-        result.source = {
-            "mode": "demo",
-            "fixtures": str(fixtures),
-            "schema": SCHEMA_VERSION,
-        }
-    elif args.command == "scan":
-        if args.live and args.exports:
-            parser.error("use either --exports or --live, not both")
-        if args.live:
-            tmp = Path(args.out) / "live-exports"
-            try:
-                bundle = fetch_live_exports(tmp, days=args.days)
-            except LiveError as exc:
-                sys.stderr.write(f"{CLI_NAME}: {exc}\n")
-                return 2
-            result = scan_bundle(
-                bundle,
-                assumptions=assumptions,
-                source={"mode": "live", "days": args.days, "read_only": True},
-            )
-        elif args.exports:
-            result = scan_exports(args.exports, assumptions=assumptions)
+        if args.command == "demo" or (args.command == "report" and not getattr(args, "exports", None) and not getattr(args, "live", False)):
+            args.out = Path(DEMO_OUT_DIR)
         else:
-            parser.error("scan requires --exports DIR or --live")
-            return 2
-    else:
-        parser.error(f"unknown command {args.command}")
-        return 2
+            args.out = Path(SCAN_OUT_DIR)
 
-    sys.stdout.write(render_terminal(result, args.top))
-    paths = write_reports(result, args.out, args.top)
+    scanned = _scan_from_args(parser, args)
+    if isinstance(scanned, int):
+        return scanned
+    result = scanned
+
+    if args.command == "report":
+        sys.stdout.write(render_executive_terminal(result, args.top))
+    else:
+        sys.stdout.write(render_terminal(result, args.top))
+    paths = write_reports(
+        result,
+        args.out,
+        args.top,
+        html_path=_html_path(args),
+        write_html=True,
+    )
     sys.stdout.write("wrote:\n")
     for path in paths.values():
         sys.stdout.write(f"  {path}\n")

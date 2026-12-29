@@ -353,7 +353,7 @@ def generate_demo_exports(directory: Path) -> Path:
                         "warehouse_id": None,
                     },
                     "statement_text": spec["sql"],
-                    "statement_type": "INSERT",
+                    "statement_type": "INSERT" if str(spec["sql"]).lstrip().upper().startswith("INSERT") else "SELECT",
                     "total_duration_ms": hours * 3600 * 1000,
                     "execution_duration_ms": hours * 3600 * 1000,
                     "start_time": _ts(d, start_h),
@@ -419,6 +419,36 @@ def generate_demo_exports(directory: Path) -> Path:
                 "query_source": {"sql_query_id": "q-finance-close", "dashboard_id": None},
             }
         )
+
+        # High-concurrency BI dashboard queries on the same SQL warehouse.
+        for slot in range(12):
+            history.append(
+                {
+                    "account_id": ACCOUNT,
+                    "workspace_id": WORKSPACE,
+                    "statement_id": f"stmt-bi-{d.isoformat()}-{slot}",
+                    "execution_status": "FINISHED",
+                    "compute": {
+                        "type": "WAREHOUSE",
+                        "cluster_id": None,
+                        "warehouse_id": warehouse_id,
+                    },
+                    "statement_text": (
+                        "SELECT region, SUM(revenue) AS revenue FROM gold.sales GROUP BY region"
+                    ),
+                    "statement_type": "SELECT",
+                    "total_duration_ms": 2 * 60 * 1000,
+                    "execution_duration_ms": 90 * 1000,
+                    "start_time": _ts(d, 8 + (slot // 2), (slot % 2) * 30),
+                    "end_time": _ts(d, 8 + (slot // 2), (slot % 2) * 30 + 2),
+                    "read_bytes": 800_000_000,
+                    "read_rows": 12000,
+                    "query_source": {
+                        "sql_query_id": "q-bi-revenue",
+                        "dashboard_id": "dash-exec-revenue",
+                    },
+                }
+            )
 
         # All-purpose interactive.
         rec += 1
@@ -750,7 +780,7 @@ def _complete_history(row: dict[str, Any]) -> dict[str, Any]:
         "executed_by_user_id": "fixture-user",
         "executed_by": "fixture-user",
         "statement_text": row.get("statement_text"),
-        "statement_type": row.get("statement_type"),
+        "statement_type": row.get("statement_type") or "SELECT",
         "error_message": None,
         "client_application": "Databricks Jobs",
         "client_driver": None,

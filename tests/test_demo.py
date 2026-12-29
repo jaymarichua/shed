@@ -39,30 +39,51 @@ def test_demo_cli_end_to_end(tmp_path: Path) -> None:
     assert proc.returncode == 0, proc.stdout + proc.stderr
     assert "annual list-price spend:" in proc.stdout
     assert "estimated annual savings:" in proc.stdout
+    assert "DuckDB" in proc.stdout
+    assert "ClickHouse" in proc.stdout
+    assert "Reads system tables only; zero business data leaves your VPC" in proc.stdout
     summary = json.loads((out / SUMMARY_FILENAME).read_text(encoding="utf-8"))
     candidates = json.loads((out / CANDIDATES_FILENAME).read_text(encoding="utf-8"))
     html = (out / REPORT_HTML).read_text(encoding="utf-8")
     markdown = (out / REPORT_MARKDOWN).read_text(encoding="utf-8")
     assert candidates["schema"] == SCHEMA_VERSION
     assert candidates["schema_version"] == 1
-    assert "finance report" in html
-    assert "Annual list-price spend:" in html
-    assert "Addressable annual spend:" in html
-    assert "Estimated annual savings range:" in html
-    assert "Top 10 jobs by annual spend" in html
-    assert "# " in markdown and "finance report" in markdown
-    assert "Annual list-price spend:" in markdown
-    assert "Addressable annual spend:" in markdown
-    assert "Estimated annual savings range:" in markdown
-    assert "Top 10 jobs by annual spend" in markdown
+    assert "executive savings report" in html
+    assert "Annual spend" in html
+    assert "Addressable waste" in html
+    assert "DuckDB candidates" in html
+    assert "ClickHouse candidates" in html
+    assert "Keep on Spark" in html
+    assert "Conservative" in html
+    assert "Likely" in html
+    assert "Top 10 highest-waste jobs" in html
+    assert "Reads system tables only; zero business data leaves your VPC" in html
+    assert "cdn." not in html.lower()
+    assert "https://" not in html
+    assert "<style>" in html
+    assert "# " in markdown and "executive savings report" in markdown
+    assert "Total annualised Databricks spend:" in markdown
+    assert "Addressable waste:" in markdown
+    assert "DuckDB candidates" in markdown
+    assert "ClickHouse candidates" in markdown
+    assert "Keep on Spark" in markdown
+    assert "Conservative annual savings:" in markdown
+    assert "Top 10 highest-waste jobs" in markdown
+    assert "Reads system tables only; zero business data leaves your VPC" in markdown
     names = {row["name"]: row for row in candidates["candidates"]}
     assert names["nightly_orders_mart"]["candidate"] is True
     assert names["clickstream_sessionise"]["candidate"] is False
+    assert names["q-bi-revenue"]["candidate"] is False
     assert Decimal(summary["spend"]["annual_list_price_usd"]) > 0
     assert Decimal(summary["savings_usd"]["likely"]) >= Decimal(summary["savings_usd"]["low"])
     assert Decimal(summary["savings_usd"]["high"]) >= Decimal(summary["savings_usd"]["likely"])
+    assert Decimal(summary["savings_usd"]["conservative"]) == Decimal(summary["savings_usd"]["low"])
     assert len(summary["top_jobs"]) <= 10
-    assert summary["top_jobs"][0]["name"] == "clickstream_sessionise"
+    assert Decimal(summary["top_jobs"][0]["savings_usd_likely"]) >= Decimal(
+        summary["top_jobs"][-1]["savings_usd_likely"]
+    )
+    routes = {row["name"]: row["route"] for row in summary["top_jobs"]}
+    assert routes["nightly_orders_mart"] == "duckdb"
 
 
 def test_demo_end_to_end(tmp_path: Path) -> None:
@@ -87,6 +108,16 @@ def test_demo_end_to_end(tmp_path: Path) -> None:
     assert names["vendor_enrich_udf"]["candidate"] is False
     assert names["embedding_gpu_batch"]["candidate"] is False
     assert names["marketing_jdbc_pull"]["candidate"] is False
+    assert names["q-bi-revenue"]["candidate"] is False
+    by_route = {c.workload.name: c.classification.route for c in scan_exports(fixtures).workloads}
+    assert by_route["nightly_orders_mart"] == "duckdb"
+    assert by_route["hourly_customer_features"] == "duckdb"
+    assert by_route["inventory_snapshot"] == "duckdb"
+    assert by_route["q-finance-close"] == "duckdb"
+    assert by_route["q-bi-revenue"] == "clickhouse"
+    assert by_route["clickstream_sessionise"] == "spark"
+    assert by_route["events_bronze_stream"] == "spark"
+    assert by_route["vendor_enrich_udf"] == "spark"
     assert Decimal(summary["spend"]["annual_list_price_usd"]) > 0
     assert Decimal(summary["savings_usd"]["likely"]) >= Decimal(summary["savings_usd"]["low"])
     assert Decimal(summary["savings_usd"]["high"]) >= Decimal(summary["savings_usd"]["likely"])

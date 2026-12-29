@@ -21,6 +21,8 @@ ComputeType = Literal[
     "other",
 ]
 
+Route = Literal["duckdb", "clickhouse", "spark"]
+
 
 @dataclass(frozen=True)
 class PriceRow:
@@ -62,6 +64,9 @@ class Workload:
     first_seen: date | None
     last_seen: date | None
     evidence: dict[str, Any] = field(default_factory=dict)
+    dashboard_id: str | None = None
+    statement_type: str | None = None
+    shuffle_bytes_per_run: int | None = None
 
 
 @dataclass(frozen=True)
@@ -70,6 +75,7 @@ class Classification:
     confidence: Literal["high", "medium", "none"]
     reasons: list[str]
     exclusions: list[str]
+    route: Route = "spark"
 
 
 @dataclass
@@ -107,3 +113,6 @@ class ScanResult:
     source: dict[str, Any]
     unpriced_dbus: Decimal
     notes: list[str]
+    duckdb_annual_usd: Decimal = Decimal("0")
+    clickhouse_annual_usd: Decimal = Decimal("0")
+    spark_annual_usd: Decimal = Decimal("0")
