@@ -68,6 +68,14 @@ CANDIDATES_SCHEMA: dict[str, Any] = {
                 "min_runs_for_recurring",
                 "days_in_year",
                 "currency",
+                "clickhouse_hourly_usd",
+                "clickhouse_runtime_multiplier_low",
+                "clickhouse_runtime_multiplier_likely",
+                "clickhouse_runtime_multiplier_high",
+                "clickhouse_min_runs",
+                "dbu_per_gb_min",
+                "short_job_hours",
+                "shuffle_limit_gb",
                 "size_limit_bytes",
                 "notes",
             ],
@@ -82,6 +90,14 @@ CANDIDATES_SCHEMA: dict[str, Any] = {
                 "min_runs_for_recurring": {"type": "integer"},
                 "days_in_year": {"type": "integer"},
                 "currency": {"type": "string"},
+                "clickhouse_hourly_usd": {"type": "string"},
+                "clickhouse_runtime_multiplier_low": {"type": "string"},
+                "clickhouse_runtime_multiplier_likely": {"type": "string"},
+                "clickhouse_runtime_multiplier_high": {"type": "string"},
+                "clickhouse_min_runs": {"type": "integer"},
+                "dbu_per_gb_min": {"type": "string"},
+                "short_job_hours": {"type": "string"},
+                "shuffle_limit_gb": {"type": "string"},
                 "size_limit_bytes": {"type": "integer"},
                 "notes": {"type": "array", "items": {"type": "string"}},
             },
@@ -129,9 +145,11 @@ CANDIDATES_SCHEMA: dict[str, Any] = {
 
 
 def candidate_reason(item: ClassifiedWorkload) -> str:
-    if item.classification.candidate:
+    if item.classification.route in {"duckdb", "clickhouse"}:
         return "; ".join(item.classification.reasons)
-    return "; ".join(item.classification.exclusions)
+    if item.classification.exclusions:
+        return "; ".join(item.classification.exclusions)
+    return "; ".join(item.classification.reasons)
 
 
 def candidates_document(result: ScanResult) -> dict[str, Any]:

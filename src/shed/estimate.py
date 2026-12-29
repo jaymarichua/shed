@@ -1,11 +1,11 @@
-"""Annualise spend and estimate DuckDB replacement cost and savings."""
+"""Annualise spend and estimate replacement cost and savings."""
 
 from __future__ import annotations
 
 from decimal import Decimal
 
 from shed.assumptions import Assumptions
-from shed.models import Classification, ClassifiedWorkload, Workload
+from shed.models import Classification, ClassifiedWorkload, Route, Workload
 from shed.money import annualise, money
 
 
@@ -20,6 +20,27 @@ def savings_against(annual_cost: Decimal, replacement: Decimal) -> Decimal:
     return money(delta)
 
 
+def _route_rates(route: Route, assumptions: Assumptions) -> tuple[Decimal, Decimal, Decimal, Decimal]:
+    if route == "duckdb":
+        return (
+            assumptions.runtime_multiplier_low,
+            assumptions.runtime_multiplier_likely,
+            assumptions.runtime_multiplier_high,
+            assumptions.target_hourly_usd,
+        )
+    if route == "clickhouse":
+        return (
+            assumptions.clickhouse_runtime_multiplier_low,
+            assumptions.clickhouse_runtime_multiplier_likely,
+            assumptions.clickhouse_runtime_multiplier_high,
+            assumptions.clickhouse_hourly_usd,
+        )
+    if route == "spark":
+        return (Decimal("0"), Decimal("0"), Decimal("0"), Decimal("0"))
+    exhaustive: Route = route
+    raise ValueError(f"unhandled route: {exhaustive}")
+
+
 def estimate_workload(
     workload: Workload,
     classification: Classification,
@@ -30,22 +51,21 @@ def estimate_workload(
     annual_cost = money(annualise(workload.list_price_usd, observed_days, assumptions.days_in_year))
     annual_hours = annualise(workload.wall_clock_hours, observed_days, assumptions.days_in_year)
 
-    repl_low = replacement_cost(
-        annual_hours, assumptions.runtime_multiplier_low, assumptions.target_hourly_usd
-    )
-    repl_likely = replacement_cost(
-        annual_hours, assumptions.runtime_multiplier_likely, assumptions.target_hourly_usd
-    )
-    repl_high = replacement_cost(
-        annual_hours, assumptions.runtime_multiplier_high, assumptions.target_hourly_usd
-    )
+    movable = classification.route in {"duckdb", "clickhouse"}
+    low_m, likely_m, high_m, hourly = _route_rates(classification.route, assumptions)
 
-    in_low = (
-        classification.candidate
-        and workload.input_bytes_per_run is not None
-        and workload.input_bytes_per_run <= assumptions.size_limit_low_bytes
+    repl_low = replacement_cost(annual_hours, low_m, hourly) if movable else money(0)
+    repl_likely = replacement_cost(annual_hours, likely_m, hourly) if movable else money(0)
+    repl_high = replacement_cost(annual_hours, high_m, hourly) if movable else money(0)
+
+    in_low = movable and (
+        classification.route == "clickhouse"
+        or (
+            workload.input_bytes_per_run is not None
+            and workload.input_bytes_per_run <= assumptions.size_limit_low_bytes
+        )
     )
-    in_likely = classification.candidate
+    in_likely = movable
 
     sav_low = savings_against(annual_cost, repl_low) if in_low else money(0)
     sav_likely = savings_against(annual_cost, repl_likely) if in_likely else money(0)

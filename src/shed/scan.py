@@ -38,9 +38,25 @@ def scan_bundle(
         classified.append(estimate_workload(workload, classification, days, assumptions))
 
     annual_spend = money(annualise(observed_spend, days, assumptions.days_in_year))
-    addressable = money(
-        sum((c.annual_list_price_usd for c in classified if c.classification.candidate), Decimal("0"))
+    duckdb_annual = money(
+        sum(
+            (c.annual_list_price_usd for c in classified if c.classification.route == "duckdb"),
+            Decimal("0"),
+        )
     )
+    clickhouse_annual = money(
+        sum(
+            (c.annual_list_price_usd for c in classified if c.classification.route == "clickhouse"),
+            Decimal("0"),
+        )
+    )
+    spark_annual = money(
+        sum(
+            (c.annual_list_price_usd for c in classified if c.classification.route == "spark"),
+            Decimal("0"),
+        )
+    )
+    addressable = money(duckdb_annual + clickhouse_annual)
     share = (addressable / annual_spend) if annual_spend > 0 else Decimal("0")
     savings_low = money(sum((c.savings_usd_low for c in classified), Decimal("0")))
     savings_likely = money(sum((c.savings_usd_likely for c in classified), Decimal("0")))
@@ -49,7 +65,8 @@ def scan_bundle(
     notes = [
         "Figures use Databricks list prices, not invoiced amounts.",
         "Cloud VM spend billed by the cloud provider is not in system.billing.usage.",
-        "Classification is conservative: missing query history excludes a workload.",
+        "Classification is conservative: missing query history keeps a workload on Spark.",
+        "Reads system tables only; zero business data leaves your VPC.",
     ]
     if bundle.missing_optional:
         notes.append("Optional exports not found: " + ", ".join(bundle.missing_optional) + ".")
@@ -80,6 +97,9 @@ def scan_bundle(
         },
         unpriced_dbus=unpriced,
         notes=notes,
+        duckdb_annual_usd=duckdb_annual,
+        clickhouse_annual_usd=clickhouse_annual,
+        spark_annual_usd=spark_annual,
     )
 
 

@@ -1,4 +1,4 @@
-"""shed: estimate Databricks spend that could move to DuckDB or Polars."""
+"""shed: estimate Databricks spend that could move to DuckDB or ClickHouse."""
 
 from shed.version import SCHEMA_VERSION, __version__
 
