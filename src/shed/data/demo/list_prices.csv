@@ -1,0 +1,8 @@
+price_start_time,price_end_time,account_id,sku_name,cloud,currency_code,usage_unit,pricing
+2024-01-01 00:00:00+00,,aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee,PREMIUM_JOBS_COMPUTE,AWS,USD,DBU,"{""default"": ""0.15"", ""effective_list"": {""default"": ""0.15""}}"
+2024-01-01 00:00:00+00,,aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee,PREMIUM_JOBS_SERVERLESS_COMPUTE,AWS,USD,DBU,"{""default"": ""0.35"", ""effective_list"": {""default"": ""0.35""}}"
+2024-01-01 00:00:00+00,,aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee,PREMIUM_ALL_PURPOSE_COMPUTE,AWS,USD,DBU,"{""default"": ""0.55"", ""effective_list"": {""default"": ""0.55""}}"
+2024-01-01 00:00:00+00,,aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee,PREMIUM_SQL_PRO_COMPUTE,AWS,USD,DBU,"{""default"": ""0.55"", ""effective_list"": {""default"": ""0.55""}}"
+2024-01-01 00:00:00+00,,aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee,PREMIUM_SERVERLESS_SQL_COMPUTE,AWS,USD,DBU,"{""default"": ""0.70"", ""effective_list"": {""default"": ""0.70""}}"
+2024-01-01 00:00:00+00,,aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee,PREMIUM_DLT_CORE_COMPUTE,AWS,USD,DBU,"{""default"": ""0.20"", ""effective_list"": {""default"": ""0.20""}}"
+2024-01-01 00:00:00+00,,aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee,PREMIUM_JOBS_COMPUTE_PHOTON,AWS,USD,DBU,"{""default"": ""0.15"", ""effective_list"": {""default"": ""0.15""}}"

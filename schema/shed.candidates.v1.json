@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jaymarichua/shed/schema/shed.candidates.v1.json",
+  "title": "shed.candidates.v1",
+  "description": "Stable candidate list emitted by shed. The paid rewrite engine consumes this document. Fields are additive within v1.",
+  "type": "object",
+  "required": [
+    "schema",
+    "schema_version",
+    "generated_at",
+    "assumptions",
+    "observation",
+    "candidates"
+  ],
+  "properties": {
+    "schema": {
+      "const": "shed.candidates.v1"
+    },
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "generated_at": {
+      "type": "string"
+    },
+    "assumptions": {
+      "type": "object"
+    },
+    "observation": {
+      "type": "object",
+      "required": [
+        "start",
+        "end",
+        "days"
+      ],
+      "properties": {
+        "start": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "end": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "days": {
+          "type": "integer"
+        }
+      }
+    },
+    "candidates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "job_id",
+          "name",
+          "sql_or_notebook_path",
+          "tables_read",
+          "input_bytes_per_run",
+          "dbus",
+          "list_price_usd",
+          "compute_type",
+          "candidate",
+          "reason"
+        ],
+        "properties": {
+          "job_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "workload_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sql_or_notebook_path": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tables_read": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "input_bytes_per_run": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "dbus": {
+            "type": "string"
+          },
+          "list_price_usd": {
+            "type": "string"
+          },
+          "annual_list_price_usd": {
+            "type": "string"
+          },
+          "compute_type": {
+            "type": "string"
+          },
+          "candidate": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "exclusions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "workspace_id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
